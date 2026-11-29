@@ -188,6 +188,34 @@ namespace Martijn.Extensions.JSONTest
         public Nested? Image { get; set; }
     }
 
+    public enum Answer
+    {
+        Accepted,
+    }
+
+    public class Answered
+    {
+        public Answer Response { get; set; }
+    }
+
+    /// <summary>Graph's Attendee.Status: named and ignored, holding an enum that lacks values Graph sends.</summary>
+    public class IgnoredButNamed
+    {
+        [N.JsonProperty("Status")]
+        [N.JsonIgnore]
+        [S.JsonPropertyName("Status")]
+        [S.JsonIgnore]
+        public Answered? Status { get; set; }
+
+        [N.JsonProperty("private_status")]
+        [N.JsonIgnore]
+        [S.JsonPropertyName("private_status")]
+        [S.JsonIgnore]
+        public string? PrivateStatus { get; private set; }
+
+        public string? Other { get; set; }
+    }
+
     [Category("NoInternet")]
     public class ObjectParityTests
     {
@@ -230,6 +258,8 @@ namespace Martijn.Extensions.JSONTest
             (typeof(Prefilled), "{\"Fixed\":\"\",\"Settable\":\"\"}"),
             (typeof(UnbindableConstructor), "{\"Image\":{\"Id\":3},\"Kind\":\"k\"}"),
             (typeof(UnbindableConstructor), "{\"Kind\":null}"),
+            (typeof(IgnoredButNamed), "{\"status\":{\"response\":\"declined\"},\"private_status\":\"p\",\"Other\":\"o\"}"),
+            (typeof(List<IgnoredButNamed>), "[{\"Status\":{\"Response\":\"Accepted\"},\"Other\":\"o\"}]"),
             (typeof(WithConstructor), "{\"id\":1,\"name\":\"n\",\"extra\":\"e\"}"),
             (typeof(WithConstructor), "{\"Id\":\"2\",\"Extra\":\"e\"}"),
             (typeof(WithConstructor), "{}"),

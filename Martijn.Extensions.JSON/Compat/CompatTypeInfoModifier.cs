@@ -36,6 +36,13 @@ namespace Martijn.Extensions.JSON.Compat
             {
                 var member = property.AttributeProvider as MemberInfo;
 
+                if (member?.GetCustomAttribute<JsonIgnoreAttribute>(true) is { Condition: JsonIgnoreCondition.Always })
+                {
+                    // [JsonIgnore] wins over [JsonPropertyName], as it did over [JsonProperty]:
+                    // the rules below must not give an ignored property a setter.
+                    continue;
+                }
+
                 bool isCollection = new CompatCollectionConverterFactory().CanConvert(property.PropertyType) && !property.PropertyType.IsArray;
 
                 if (property.Set == null && property.Get != null && !property.PropertyType.IsValueType
