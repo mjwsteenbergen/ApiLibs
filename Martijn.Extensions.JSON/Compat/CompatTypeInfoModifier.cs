@@ -30,6 +30,7 @@ namespace Martijn.Extensions.JSON.Compat
             UseUnbindableConstructor(typeInfo);
             AddNonPublicMembers(typeInfo);
             ApplyInterfaceAttributes(typeInfo);
+            ApplyOverriddenAttributes(typeInfo);
             RemoveIgnoredNameClashes(typeInfo);
 
             foreach (var property in typeInfo.Properties)
@@ -56,6 +57,12 @@ namespace Martijn.Extensions.JSON.Compat
                     property.Set = isCollection ? (obj, value) => MergeInto(get(obj), value) : (_, _) => { };
                     if (!isCollection)
                     {
+                        if (property.PropertyType.IsInterface || property.PropertyType.IsAbstract)
+                        {
+                            // System.Text.Json cannot populate through an interface or abstract type,
+                            // and cannot write it by runtime type without a converter.
+                            property.CustomConverter = (JsonConverter)Activator.CreateInstance(typeof(ReadOnlyPolymorphicConverter<>).MakeGenericType(property.PropertyType))!;
+                        }
                         continue;
                     }
                 }
@@ -239,6 +246,41 @@ namespace Martijn.Extensions.JSON.Compat
                     property.Name = name.Name;
                 }
             }
+        }
+
+        /// <summary>
+        /// Newtonsoft reads attributes with inheritance, so an override that does not repeat them keeps
+        /// the [JsonIgnore] or [JsonProperty] of the property it overrides. System.Text.Json only looks
+        /// at the override.
+        /// </summary>
+        private static void ApplyOverriddenAttributes(JsonTypeInfo typeInfo)
+        {
+            foreach (var property in typeInfo.Properties.ToList())
+            {
+                if (property.AttributeProvider is not PropertyInfo pi || !IsOverride(pi))
+                {
+                    continue;
+                }
+
+                if (!pi.IsDefined(typeof(JsonIgnoreAttribute), false)
+                    && Attribute.GetCustomAttribute(pi, typeof(JsonIgnoreAttribute), true) is JsonIgnoreAttribute { Condition: JsonIgnoreCondition.Always })
+                {
+                    typeInfo.Properties.Remove(property);
+                    continue;
+                }
+
+                if (!pi.IsDefined(typeof(JsonPropertyNameAttribute), false)
+                    && Attribute.GetCustomAttribute(pi, typeof(JsonPropertyNameAttribute), true) is JsonPropertyNameAttribute name)
+                {
+                    property.Name = name.Name;
+                }
+            }
+        }
+
+        private static bool IsOverride(PropertyInfo pi)
+        {
+            var accessor = pi.GetMethod ?? pi.SetMethod;
+            return accessor != null && accessor.GetBaseDefinition().DeclaringType != accessor.DeclaringType;
         }
 
         /// <summary>
@@ -496,6 +538,26 @@ namespace Martijn.Extensions.JSON.Compat
             {
                 JsonSerializer.Serialize(writer, item, item.GetType(), options);
             }
+        }
+    }
+
+    /// <summary>
+    /// A read-only property typed as an interface or abstract class. Newtonsoft writes the value by
+    /// its runtime type, and when reading fills the object the property already returns, or skips
+    /// the value when it returns null. The value is skipped here: such properties are computed, so
+    /// filling the returned object had no lasting effect.
+    /// </summary>
+    internal sealed class ReadOnlyPolymorphicConverter<T> : JsonConverter<T>
+    {
+        public override T? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            reader.Skip();
+            return default;
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        {
+            JsonSerializer.Serialize(writer, value, value!.GetType(), options);
         }
     }
 }

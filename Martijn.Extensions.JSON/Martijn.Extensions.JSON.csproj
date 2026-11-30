@@ -30,6 +30,9 @@
     <InternalsVisibleTo Include="ApiLibs.JSON" />
     <InternalsVisibleTo Include="ApiLibs.JSONTest" />
     <InternalsVisibleTo Include="Martijn.Extensions.JSONTest" />
+    <!-- Atlas's own service classes are read and written through the same compatibility layer. -->
+    <InternalsVisibleTo Include="Atlas" />
+    <InternalsVisibleTo Include="AtlasTest" />
   </ItemGroup>
 
   <PropertyGroup>

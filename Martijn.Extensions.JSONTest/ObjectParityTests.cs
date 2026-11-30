@@ -216,6 +216,64 @@ namespace Martijn.Extensions.JSONTest
         public string? Other { get; set; }
     }
 
+    /// <summary>Albert Heijn's quicktype enums: the enum type carries its own converter.</summary>
+    [N.JsonConverter(typeof(NewtonsoftShadeConverter))]
+    [S.JsonConverter(typeof(ShadeConverter))]
+    public enum Shade { Light, Dark }
+
+    public class NewtonsoftShadeConverter : N.JsonConverter
+    {
+        public override bool CanConvert(Type t) => t == typeof(Shade) || t == typeof(Shade?);
+
+        public override object? ReadJson(N.JsonReader reader, Type t, object? existingValue, N.JsonSerializer serializer)
+            => reader.TokenType == N.JsonToken.Null ? null : serializer.Deserialize<string>(reader) == "LIGHT" ? Shade.Light : Shade.Dark;
+
+        public override void WriteJson(N.JsonWriter writer, object? value, N.JsonSerializer serializer)
+            => serializer.Serialize(writer, (Shade)value! == Shade.Light ? "LIGHT" : "DARK");
+    }
+
+    public class ShadeConverter : S.JsonConverter<Shade>
+    {
+        public override Shade Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+            => System.Text.Json.JsonSerializer.Deserialize<string>(ref reader, options) == "LIGHT" ? Shade.Light : Shade.Dark;
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, Shade value, System.Text.Json.JsonSerializerOptions options)
+            => writer.WriteStringValue(value == Shade.Light ? "LIGHT" : "DARK");
+    }
+
+    public class Painted
+    {
+        public Shade Main { get; set; }
+        public Shade? Optional { get; set; }
+    }
+
+    /// <summary>Atlas's Notion blocks: an override that does not repeat the base property's attributes.</summary>
+    public abstract class Block
+    {
+        [N.JsonIgnore]
+        [S.JsonIgnore]
+        public virtual string TableName => "block";
+
+        [N.JsonProperty("kind")]
+        [S.JsonPropertyName("kind")]
+        public virtual string? Kind { get; set; }
+    }
+
+    public class View : Block
+    {
+        public override string TableName => "view";
+
+        public override string? Kind { get; set; }
+    }
+
+    /// <summary>LUIS's ResolutionValue: a computed property typed as an interface.</summary>
+    public class Computed
+    {
+        public string? Type { get; set; }
+
+        public IShape? Current => Type == null ? null : new Square { Size = 1.5 };
+    }
+
     [Category("NoInternet")]
     public class ObjectParityTests
     {
@@ -260,6 +318,13 @@ namespace Martijn.Extensions.JSONTest
             (typeof(UnbindableConstructor), "{\"Kind\":null}"),
             (typeof(IgnoredButNamed), "{\"status\":{\"response\":\"declined\"},\"private_status\":\"p\",\"Other\":\"o\"}"),
             (typeof(List<IgnoredButNamed>), "[{\"Status\":{\"Response\":\"Accepted\"},\"Other\":\"o\"}]"),
+            (typeof(Painted), "{\"Main\":\"LIGHT\",\"Optional\":\"LIGHT\"}"),
+            (typeof(Painted), "{\"Main\":\"DARK\",\"Optional\":null}"),
+            (typeof(View), "{\"kind\":\"k\",\"TableName\":\"t\"}"),
+            (typeof(View), "{\"Kind\":\"upper\"}"),
+            (typeof(Computed), "{\"Type\":\"t\",\"Current\":{\"Size\":3}}"),
+            (typeof(Computed), "{\"Current\":{\"Size\":3},\"Type\":\"t\"}"),
+            (typeof(Computed), "{\"Current\":null}"),
             (typeof(WithConstructor), "{\"id\":1,\"name\":\"n\",\"extra\":\"e\"}"),
             (typeof(WithConstructor), "{\"Id\":\"2\",\"Extra\":\"e\"}"),
             (typeof(WithConstructor), "{}"),
@@ -306,6 +371,11 @@ namespace Martijn.Extensions.JSONTest
             privateMembers.SetSecret("s");
             yield return new TestCaseData(privateMembers).SetName("Write PrivateMembers");
             yield return new TestCaseData(new PrivateMembers()).SetName("Write PrivateMembers empty");
+            yield return new TestCaseData(new View { Kind = "k" }).SetName("Write View");
+            yield return new TestCaseData(new Painted { Main = Shade.Light, Optional = Shade.Dark }).SetName("Write Painted");
+            yield return new TestCaseData(new Painted()).SetName("Write Painted without optional");
+            yield return new TestCaseData(new Computed { Type = "t" }).SetName("Write Computed");
+            yield return new TestCaseData(new Computed()).SetName("Write Computed without value");
         }
 
         [TestCaseSource(nameof(Writes))]

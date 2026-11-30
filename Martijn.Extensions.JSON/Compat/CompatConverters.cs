@@ -248,7 +248,9 @@ namespace Martijn.Extensions.JSON.Compat
         public override bool CanConvert(Type typeToConvert)
         {
             var t = Nullable.GetUnderlyingType(typeToConvert) ?? typeToConvert;
-            return t.IsEnum;
+            // An enum with its own [JsonConverter] keeps it, as in Newtonsoft. Options converters would
+            // otherwise win over the attribute.
+            return t.IsEnum && t.GetCustomAttribute<JsonConverterAttribute>(false) == null;
         }
 
         public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
