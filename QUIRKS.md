@@ -2,7 +2,7 @@
 
 `ApiLibs.JSON` and `Martijn.Extensions.JSON` reproduce Newtonsoft.Json 12 bug for bug, so that
 switching a consumer from `ApiLibs` to `ApiLibs.JSON` changes nothing. The behaviour comes from
-the compatibility layer in `Martijn.Extensions.JSON/Compat`.
+the compatibility layer in `Martijn.Extensions.JSON/Compat` (in the `martijn.extensions` submodule).
 
 This file lists behaviour that is arguably wrong but kept on purpose, and the few differences
 that could not be reproduced. Once `ApiLibs` is deleted and `ApiLibs.JSON` is renamed, each kept
@@ -11,7 +11,7 @@ quirk can be fixed as a separate, reviewed change.
 ## Reproduced on purpose
 
 Each one is pinned by a test named `KnownNewtonsoftQuirk_*` in
-`Martijn.Extensions.JSONTest/KnownNewtonsoftQuirkTests.cs`.
+`martijn.extensions/Martijn.Extensions.JSONTest/KnownNewtonsoftQuirkTests.cs`.
 
 | Quirk | Test |
 |---|---|

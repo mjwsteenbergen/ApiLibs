@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Martijn.Extensions.JSON\Martijn.Extensions.JSON.csproj" />
+    <ProjectReference Include="..\martijn.extensions\Martijn.Extensions.JSON\Martijn.Extensions.JSON.csproj" />
   </ItemGroup>
 
   <ItemGroup>
