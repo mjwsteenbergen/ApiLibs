@@ -9,11 +9,7 @@ namespace ApiLibs.JSONTest
     public class ApiSurfaceTests
     {
         /// <summary>Public types of ApiLibs that are deliberately not in ApiLibs.JSON.</summary>
-        private static readonly Type[] NotPorted =
-        {
-            // Read through the Newtonsoft AsyncMemory and used by no service. Stays in ApiLibs until the final rename.
-            typeof(ApiLibs.General.Passwords),
-        };
+        private static readonly Type[] NotPorted = Array.Empty<Type>();
 
         /// <summary>Namespaces written for ApiLibs.JSON directly, with no Newtonsoft original to match.</summary>
         private static readonly string[] OnlyInJson =
