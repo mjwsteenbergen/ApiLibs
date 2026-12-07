@@ -13,7 +13,10 @@ namespace ApiLibs.JSONTest.Ntfy
     {
         private record Received(string Path, string? Authorization, string Body);
 
-        private static async Task<Received> PublishTo(string pathPrefix, string baseUrlSuffix, string? accessToken)
+        private static Task<Received> PublishTo(string pathPrefix, string baseUrlSuffix, string? accessToken) =>
+            PublishTo(pathPrefix, baseUrlSuffix, accessToken, new NtfyMessage { Title = "Title", Message = "Hello" });
+
+        private static async Task<Received> PublishTo(string pathPrefix, string baseUrlSuffix, string? accessToken, NtfyMessage message)
         {
             int port;
             using (var probe = new TcpListener(IPAddress.Loopback, 0))
@@ -28,7 +31,7 @@ namespace ApiLibs.JSONTest.Ntfy
             listener.Start();
 
             var ntfy = new NtfyService($"http://localhost:{port}{pathPrefix}{baseUrlSuffix}", "atlas", accessToken);
-            var publish = ntfy.Publish(new NtfyMessage { Title = "Title", Message = "Hello" });
+            var publish = ntfy.Publish(message);
 
             var context = await listener.GetContextAsync();
             using var reader = new StreamReader(context.Request.InputStream);
@@ -48,6 +51,32 @@ namespace ApiLibs.JSONTest.Ntfy
             StringAssert.Contains("\"topic\":\"atlas\"", received.Body);
             StringAssert.Contains("\"message\":\"Hello\"", received.Body);
             StringAssert.DoesNotContain("priority", received.Body);
+        }
+
+        /// <summary>
+        /// Ntfy uses plain System.Text.Json; the body must hold the same JSON the Newtonsoft compatibility layer sent.
+        /// The text differs on purpose: System.Text.Json escapes quotes, HTML characters and non-ASCII as \uXXXX.
+        /// </summary>
+        [Test]
+        public async Task SendsTheSameBodyAsTheCompatibilityLayer()
+        {
+            var message = new NtfyMessage
+            {
+                Title = "Zeus \"crashed\" <again> & é",
+                Message = "Line 1\nLine 2",
+                Priority = NtfyMessage.UrgentPriority,
+                Actions = new List<NtfyAction>
+                {
+                    new() { Action = NtfyAction.Http, Label = "Retry", Url = "https://example.com/run?a=1&b=2", Method = "POST", Headers = new Dictionary<string, string> { ["Authorization"] = "Bearer x" }, Body = "{\"x\":1}", Clear = true },
+                    new() { Action = NtfyAction.View, Label = "Open", Url = "https://example.com/" },
+                },
+            };
+
+            var received = await PublishTo("", "/", null, message);
+
+            var compat = Martijn.Extensions.JSON.Compat.NewtonsoftCompat.Serialize(message, ignoreNullValues: true);
+            Assert.That(System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(received.Body), System.Text.Json.Nodes.JsonNode.Parse(compat)), Is.True,
+                $"plain:  {received.Body}\ncompat: {compat}");
         }
 
         [TestCase("/")]

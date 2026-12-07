@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace ApiLibs.JSON.Ntfy
@@ -21,6 +22,8 @@ namespace ApiLibs.JSON.Ntfy
                 AddStandardHeader("Authorization", "Bearer " + accessToken);
             }
         }
+
+        protected internal override JsonSerializerOptions JsonOptions => ApiLibsJson.Default;
 
         /// <summary>Sets the message's topic and publishes it. Null fields are left out of the body.</summary>
         public virtual Task Publish(NtfyMessage message)
