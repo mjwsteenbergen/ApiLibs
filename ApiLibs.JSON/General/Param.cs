@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Martijn.Extensions.JSON.Compat;
 
 namespace ApiLibs.JSON
@@ -18,7 +19,16 @@ namespace ApiLibs.JSON
                 Value = null;
                 return;
             }
+            this.value = value;
             Value = NewtonsoftCompat.Serialize(value, ignoreNullValues: true);
+        }
+
+        private readonly object value;
+
+        /// <summary>The value as the service sends it: <see cref="Value"/>, or the object written with the service's options.</summary>
+        internal string ValueFor(JsonSerializerOptions options)
+        {
+            return options == null || value == null ? Value : JsonSerializer.Serialize(value, value.GetType(), options);
         }
 
         public string Name { get; }

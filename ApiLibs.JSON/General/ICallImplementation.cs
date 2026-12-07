@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
@@ -44,20 +45,21 @@ namespace ApiLibs.JSON
                     continue;
                 }
 
+                var value = para.ValueFor(service?.JsonOptions);
                 if (request.Method == Method.Get || request.Method == Method.Post)
                 {
-                    request.AddParameter(para.Name, para.Value);
+                    request.AddParameter(para.Name, value);
                 }
-            else
+                else
                 {
-                    request.AddParameter(para.Name, para.Value, ParameterType.QueryString);
+                    request.AddParameter(para.Name, value, ParameterType.QueryString);
                 }
             }
 
 
             if (aRequest.Content != null)
             {
-                AddBody(request, aRequest.Content);
+                AddBody(request, aRequest.Content, service?.JsonOptions);
             }
 
             Debug.Assert(Client != null, "Client != null");
@@ -81,7 +83,7 @@ namespace ApiLibs.JSON
             return new RequestResponse(resp.StatusCode, resp.StatusDescription, resp.ResponseUri?.ToString(), resp.ErrorMessage, resp.Content, resp, aRequest, service);
         }
 
-        private static void AddBody(RestRequest request, object content)
+        private static void AddBody(RestRequest request, object content, JsonSerializerOptions options)
         {
             switch (content)
             {
@@ -100,7 +102,9 @@ namespace ApiLibs.JSON
                     request.AddFile(sContent.Name, () => sContent.Stream, sContent.Filename, sContent.ContentType);
                     break;
                 default:
-                    string jsonText = NewtonsoftCompat.Serialize(content, ignoreNullValues: true);
+                    string jsonText = options == null
+                        ? NewtonsoftCompat.Serialize(content, ignoreNullValues: true)
+                        : JsonSerializer.Serialize(content, content.GetType(), options);
                     request.AddHeader("Content-Type", "application/json");
                     request.AddBody(jsonText, "application/json");
                     break;

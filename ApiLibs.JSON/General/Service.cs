@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,6 +76,12 @@ namespace ApiLibs.JSON
             standardParameters.RemoveAll(p => p.Name == name);
         }
 
+        /// <summary>
+        /// How this service reads responses and writes bodies and parameters. Null (the default) uses the Newtonsoft
+        /// compatibility layer; a service that has moved to plain System.Text.Json returns <see cref="ApiLibsJson.Default"/>.
+        /// </summary>
+        protected internal virtual JsonSerializerOptions JsonOptions => null;
+
         internal R Convert<R>(string text)
         {
             if (typeof(R) == typeof(string))
@@ -82,7 +89,14 @@ namespace ApiLibs.JSON
                 return (R)(object)text;
             }
             R returnObj;
-            returnObj = NewtonsoftCompat.Deserialize<R>(text);
+            if (JsonOptions is { } options)
+            {
+                returnObj = string.IsNullOrWhiteSpace(text) ? default : JsonSerializer.Deserialize<R>(text, options);
+            }
+            else
+            {
+                returnObj = NewtonsoftCompat.Deserialize<R>(text);
+            }
             if (returnObj is ObjectSearcher objectSearcher)
             {
                 //Enable better OOP

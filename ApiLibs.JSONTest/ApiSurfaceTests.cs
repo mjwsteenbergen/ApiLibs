@@ -18,6 +18,14 @@ namespace ApiLibs.JSONTest
             "ApiLibs.JSON.Yamtrack",
         };
 
+        /// <summary>Members only ApiLibs.JSON has: the switch from the Newtonsoft compatibility layer to plain System.Text.Json.</summary>
+        private static readonly string[] Additions =
+        {
+            "+ ApiLibs.ApiLibsJson : static class",
+            "+ ApiLibs.ApiLibsJson.Default : System.Text.Json.JsonSerializerOptions { get; }",
+            "+ ApiLibs.Service.JsonOptions : System.Text.Json.JsonSerializerOptions { get; }",
+        };
+
         private static Type Outermost(Type t) => t.DeclaringType == null ? t : Outermost(t.DeclaringType);
 
         [Test]
@@ -26,7 +34,8 @@ namespace ApiLibs.JSONTest
             var diff = ApiSurface.Diff(Apis.Old, Apis.New,
                 includeExpected: t => Apis.IsPorted(Outermost(t)) && !NotPorted.Contains(Outermost(t)),
                 includeActual: t => !OnlyInJson.Contains(Outermost(t).Namespace));
-            Assert.That(diff, Is.Empty, "Public API differs:\n" + string.Join("\n", diff));
+            Assert.That(diff.Except(Additions), Is.Empty, "Public API differs:\n" + string.Join("\n", diff));
+            Assert.That(Additions.Except(diff), Is.Empty, "Additions no longer present:\n" + string.Join("\n", Additions.Except(diff)));
         }
 
         [Test]
