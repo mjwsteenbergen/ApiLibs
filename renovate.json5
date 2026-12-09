@@ -1,17 +1,29 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
-  reviewers: ['mjwsteenbergen'],
-  extends: [
-    'config:best-practices',
-    'group:allNonMajor',
-  ],
 
+  // ===== baseline settings: do not edit here, change it in the spec =====
+  extends: ['config:best-practices'], // digest pinning for images and Actions
   timezone: 'Europe/Amsterdam',
-
-  // No schedule yet — let it run whenever so the initial batch lands.
-  // Add something like ["* 0-3 1-7,15-21 * 5"] once things settle.
-
-  // Reduce the amount of MR's open at all time
-  prConcurrentLimit: 30,
+  schedule: ['* 0-3 1-7,15-21 * 6'], // first and third Saturday, 00:00-03:00
+  prConcurrentLimit: 10,
   prHourlyLimit: 0,
+  assignees: ['mjwsteenbergen'],
+  labels: ['dependencies'],
+  osvVulnerabilityAlerts: true, // vulnerability fixes ignore the schedule by default
+  automergeStrategy: 'merge-commit', // only used where automerge is switched on
+  // ===== end baseline settings =====
+
+  packageRules: [
+    // ===== baseline rules: do not edit here, change it in the spec =====
+    // One non-major PR per ecosystem; majors stay one PR per package.
+    { groupName: 'NuGet packages', matchManagers: ['nuget'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
+    { groupName: 'npm packages', matchManagers: ['npm'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
+    { groupName: 'Docker images', matchDatasources: ['docker'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
+    { groupName: 'GitHub Actions', matchManagers: ['github-actions'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
+    { groupName: 'devcontainers', matchManagers: ['devcontainer'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
+    // ===== end baseline rules =====
+
+    // Non-major updates merge themselves once the required build-and-test check passes.
+    { matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'], automerge: true },
+  ],
 }
