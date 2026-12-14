@@ -15,10 +15,10 @@
 
   packageRules: [
     // ===== baseline rules: do not edit here, change it in the spec =====
-    // One non-major PR per ecosystem; majors stay one PR per package.
+    // One non-major PR per ecosystem, except Docker images: one PR per image.
+    // Majors stay one PR per package.
     { groupName: 'NuGet packages', matchManagers: ['nuget'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
     { groupName: 'npm packages', matchManagers: ['npm'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
-    { groupName: 'Docker images', matchDatasources: ['docker'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
     { groupName: 'GitHub Actions', matchManagers: ['github-actions'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
     { groupName: 'devcontainers', matchManagers: ['devcontainer'], matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest'] },
     // ===== end baseline rules =====
