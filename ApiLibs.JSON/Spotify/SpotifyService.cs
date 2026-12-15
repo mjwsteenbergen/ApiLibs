@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -13,6 +14,11 @@ namespace ApiLibs.JSON.Spotify
         private string _ClientBase64;
 
         private bool? premiumUser = null;
+
+        private readonly BlandService tokenService = new BlandService();
+
+        /// <summary>Requests that already got a new access token after a 401, so a second 401 is passed on.</summary>
+        private readonly ConditionalWeakTable<Request, object> refreshedOnUnauthorized = new();
 
         public TrackService TrackService { get; }
         public AlbumService AlbumService { get; }
@@ -42,14 +48,26 @@ namespace ApiLibs.JSON.Spotify
             LibraryService = new LibraryService(this);
             PlaylistService = new PlaylistService(this);
 
+            // 400 is Spotify's answer to the placeholder Authorization header before the first refresh.
+            // 401 is its answer once the access token has expired, an hour later. Both get a new
+            // token and one retry; a second 401 for the same request goes back to the caller.
             RequestResponseMiddleware.Add(async (resp) =>
             {
-                if (resp.StatusCode == HttpStatusCode.BadRequest)
+                var expired = resp.StatusCode == HttpStatusCode.Unauthorized;
+                if (resp.StatusCode == HttpStatusCode.BadRequest || expired)
                 {
                     var request = resp.Request;
                     if (request.EndPoint == "api/token")
                     {
                         return resp;
+                    }
+                    if (expired)
+                    {
+                        if (refreshedOnUnauthorized.TryGetValue(request, out _))
+                        {
+                            return resp;
+                        }
+                        refreshedOnUnauthorized.Add(request, request);
                     }
                     await RefreshToken();
                     request.Retried++;
@@ -100,7 +118,7 @@ namespace ApiLibs.JSON.Spotify
 
         public async Task RefreshToken()
         {
-            var args = await new BlandService().MakeRequest<AccessTokenObject>("https://accounts.spotify.com/api/token", Call.POST, new List<Param>
+            var args = await tokenService.MakeRequest<AccessTokenObject>("https://accounts.spotify.com/api/token", Call.POST, new List<Param>
             {
                 new Param("grant_type", "refresh_token"),
                 new Param("refresh_token", _RefreshToken)
