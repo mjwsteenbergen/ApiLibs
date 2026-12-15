@@ -54,3 +54,9 @@ They behave the same in `ApiLibs` and `ApiLibs.JSON`.
 | A `[JsonConverter]` on a base class also handles every subclass. | Only the type that declares it, as in System.Text.Json. A converter that picks a subclass can then read it with `JsonSerializer` without being called again. | `GeneratedParityTests.Read` accepts "Newtonsoft throws, new returns a value" for such subclasses |
 | Reading a Notion subclass as itself (`TitleProperty`, `NumberDatabaseProperty`, ...) went through its base class's converter, which threw `ArgumentOutOfRangeException` unless the JSON named that same subclass, and `NotionImage` threw `InvalidCastException`. | Read member by member. Reading through the base types (`NotionProperty`, `Dictionary<string, NotionProperty>`, ...) is unchanged, and so is what create and update requests send. | Same |
 | Image, video and pdf blocks (`NotionImage`, which derives from `NotionFileWrapper`) never got their `Value` filled when read, so writing them back threw `NullReferenceException`. | Filled, so they can be written back. | `NotionRest.NotionList<NotionBlockWrapper> (block children with every block type)` |
+
+## Fixed in ApiLibs.JSON only
+
+| ApiLibs | ApiLibs.JSON | Tests |
+|---|---|---|
+| `SpotifyService` gets a new access token only when Spotify answers 400, which happens once, for the placeholder Authorization header. An instance kept for longer than an hour gets 401 on every call after the access token expires. | A 401 also gets a new token and one retry. A second 401 for the same request is passed on. | `Spotify/SpotifyServiceTest.cs` |
