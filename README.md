@@ -6,7 +6,7 @@ It is both a jumping off point for your own api and a collection of API's I am p
 
 ## Install
 
-Clone the repository and open with the latest version of your favorite editor and run `dotnet restore`
+Clone the repository with `git clone --recursive` (or run `git submodule update --init` afterwards: Martijn.Extensions comes from the `martijn.extensions` submodule), open it with the latest version of your favorite editor and run `dotnet restore`.
 
 ## Using any of the API's
 
