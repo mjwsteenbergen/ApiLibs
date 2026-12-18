@@ -49,6 +49,53 @@ namespace ApiLibs
 
                 return Task.FromResult(req);
             });
+
+            RequestResponseMiddleware.Add(RetryTransientError);
+        }
+
+        /// <summary>Waits before a retry. Tests replace it so they do not have to sleep.</summary>
+        internal Func<TimeSpan, Task> RetryDelay { get; set; } = delay => Task.Delay(delay);
+
+        /// <summary>
+        /// Whether this service retries transient errors itself. A <see cref="General.SubService{T}"/>
+        /// does not: its requests go through its parent, which does.
+        /// </summary>
+        internal virtual bool RetriesTransientErrors => true;
+
+        /// <summary>
+        /// Retries 429, 502, 503, 504 and connection resets (see <see cref="TransientRetry"/>) at most
+        /// twice, waiting for the Retry-After header if the upstream sent one and otherwise 1 and then
+        /// 4 seconds. A Retry-After longer than <see cref="TransientRetry.MaxWait"/> throws straight
+        /// away. When the retries run out the last response is returned, so the caller gets the
+        /// actual status code rather than a <see cref="TooManyRetriesException"/>.
+        /// </summary>
+        private async Task<RequestResponse> RetryTransientError(RequestResponse resp)
+        {
+            var request = resp.Request;
+            if (!RetriesTransientErrors || request == null || !TransientRetry.ShouldRetry(resp))
+            {
+                return resp;
+            }
+
+            int attempt = TransientRetry.Attempts(request);
+            if (attempt >= TransientRetry.Delays.Length || request.Retried >= (request.MaxRetries ?? MaxRetries))
+            {
+                return resp;
+            }
+
+            var wait = TransientRetry.RetryAfter(resp) ?? TransientRetry.Delays[attempt];
+            if (wait > TransientRetry.MaxWait)
+            {
+                throw resp.ToException();
+            }
+
+            TransientRetry.CountAttempt(request);
+            await RetryDelay(wait);
+            request.Retried++;
+
+            // The request middleware already ran, so this only runs this service's own middleware
+            // again, this one included.
+            return await HandleRequest(request);
         }
 
         private readonly List<Param> standardHeaders = new();
