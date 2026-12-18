@@ -13,6 +13,9 @@ namespace ApiLibs.General
 
         public override int? MaxRetries { get => maxRetries ?? base.MaxRetries; set => maxRetries = value; }
 
+        /// <summary>The parent service retries transient errors, so this one does not do it a second time.</summary>
+        internal override bool RetriesTransientErrors => false;
+
         protected SubService(T service) : base(service.Implementation)
         {
             Service = service;

@@ -16,4 +16,7 @@
     <PackageReference Include="OneOf" Version="3.0.271" />
     <ProjectReference Include="..\martijn.extensions\Martijn.Extensions\Martijn.Extensions.csproj" /> 
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ApiLibs.JSONTest" />
+  </ItemGroup>
 </Project>
