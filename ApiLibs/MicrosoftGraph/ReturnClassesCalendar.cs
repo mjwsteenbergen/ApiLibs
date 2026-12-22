@@ -515,7 +515,8 @@ namespace ApiLibs.MicrosoftGraph
         public long NumberOfOccurrences { get; set; }
     }
 
-    public enum Response { Accepted, None, Organizer, NotResponded, TentativelyAccepted };
+    // Declined is last so the existing values keep their numbers.
+    public enum Response { Accepted, None, Organizer, NotResponded, TentativelyAccepted, Declined };
 
     public partial class EventChanges
     {
