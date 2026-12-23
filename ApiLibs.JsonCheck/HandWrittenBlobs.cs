@@ -1,20 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using NUnit.Framework;
-using ParityTesting;
 
-namespace ApiLibs.JSONTest
+namespace ApiLibs.JsonChecks
 {
     /// <summary>
-    /// JSON written by hand for shapes the generator cannot produce: values the APIs send that
-    /// do not round-trip through the C# classes (Reddit's "edited" is false or a timestamp),
-    /// and the input of custom converters. Each blob is also mutated like the generated ones.
+    /// JSON written by hand for shapes the generator cannot make. A <see cref="JsonCheck{TOld,TNew}"/> of one of these
+    /// types picks up its blobs by itself.
     /// </summary>
-    [Category("NoInternet")]
-    public class HandWrittenParityTests
+    public static class HandWrittenBlobs
     {
-        public static readonly (Type type, string name, string json)[] Fixtures =
+        public static readonly (Type type, string name, string json)[] All =
         {
             (typeof(ApiLibs.Reddit.SubredditResult), "edited false and timestamp", """
                 {"kind":"Listing","data":{"after":"t3_x","dist":2,"modhash":"","children":[{"kind":"t3","data":{"id":"a","title":"Post","score":12,"edited":false,"created_utc":1700000000.0,"approved_by":null,"author_flair_richtext":[],"thumbnail":"self"}},{"kind":"t3","data":{"id":"b","title":"Edited","score":-1,"edited":1700000123.0,"created_utc":1700000001,"author_flair_richtext":[{"e":"text","t":"flair"}]}}]}}
@@ -69,60 +65,6 @@ namespace ApiLibs.JSONTest
                 """),
         };
 
-        public static IEnumerable<TestCaseData> Cases() => Fixtures
-            .Where(f => Apis.IsPorted(f.type))
-            .Select(f => new TestCaseData(f.type, f.json).SetName($"{TypeNames.Of(f.type).Replace("ApiLibs.", "")} ({f.name})"));
-
-        [TestCaseSource(nameof(Cases))]
-        public void Read(Type oldType, string json)
-        {
-            // Report whether the base document parses at all: a fixture both sides reject only proves they agree on failing.
-            var (_, baseError) = Parsing.Try(() => Parsing.Old(json, oldType));
-            TestContext.WriteLine(baseError == null ? "base parses" : $"base throws {baseError.GetType().Name}: {baseError.Message.Split('\n')[0]}");
-
-            var failures = new List<string>();
-            foreach (var (name, variant) in Mutations.Of(json))
-            {
-                var difference = Parsing.Compare(variant, oldType);
-                if (difference != null)
-                {
-                    failures.Add($"[{name}] {difference}");
-                }
-            }
-            // Write back what was read, the way requests send objects (Param / request bodies).
-            if (baseError == null)
-            {
-                var oldValue = Parsing.Old(json, oldType);
-                var newValue = Parsing.New(json, Apis.NewTypeFor(oldType)!);
-                var (oldText, oldWriteError) = Parsing.Try(() => new ApiLibs.Param("p", oldValue).Value);
-                var (newText, newWriteError) = Parsing.Try(() => new ApiLibs.JSON.Param("p", newValue).Value);
-                // Newtonsoft's NotionImage bug (QUIRKS.md): image blocks were read without their Value, so
-                // writing them back threw. ApiLibs.JSON reads them as themselves and can write them.
-                bool imageBlockFixed = oldType == typeof(ApiLibs.NotionRest.NotionList<ApiLibs.NotionRest.NotionBlockWrapper>)
-                                       && oldWriteError is NullReferenceException && newWriteError == null;
-                if (imageBlockFixed)
-                {
-                    TestContext.WriteLine("Newtonsoft's image-block write bug is fixed here");
-                }
-                else if (oldWriteError != null || newWriteError != null)
-                {
-                    if (oldWriteError == null || newWriteError == null)
-                    {
-                        failures.Add($"write: {Parsing.Outcome(oldText, oldWriteError, newText, newWriteError)}");
-                    }
-                }
-                else
-                {
-                    var difference = JsonTrees.Difference(JsonTrees.Parse((string)oldText!), JsonTrees.Parse((string)newText!), "$");
-                    if (difference != null)
-                    {
-                        failures.Add($"write: {difference}");
-                    }
-                }
-                TestContext.WriteLine(oldWriteError == null ? "base writes" : $"base write throws {oldWriteError.GetType().Name}");
-            }
-
-            Assert.That(failures, Is.Empty, string.Join("\n", failures.Take(15)));
-        }
+        public static IEnumerable<(string name, string json)> Of(Type oldType) => All.Where(b => b.type == oldType).Select(b => (b.name, b.json));
     }
 }

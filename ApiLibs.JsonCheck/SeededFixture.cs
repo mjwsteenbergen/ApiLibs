@@ -5,7 +5,7 @@ using System.Reflection;
 using AutoFixture;
 using AutoFixture.Kernel;
 
-namespace ParityTesting
+namespace ApiLibs.JsonChecks
 {
     /// <summary>
     /// AutoFixture with every primitive drawn from one seeded Random, so generated objects (and
