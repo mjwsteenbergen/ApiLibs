@@ -35,6 +35,9 @@ jobs:
         run: dotnet build -c Release --no-restore
       - name: Test
         run: dotnet test -c Release --filter TestCategory="NoInternet"
+      # Part of the step above too. This one fails when the filter finds no JSON checks, which the step above does not.
+      - name: Make sure the JSON checks ran
+        run: dotnet test ApiLibs.JsonCheck -c Release --no-build --filter TestCategory="NoInternet" -- RunConfiguration.TreatNoTestsAsError=true
       - name: Pack
         run: dotnet pack -v normal -c Release --no-restore --include-symbols --include-source --version-suffix $GITHUB_RUN_ID $PROJECT_NAME/$PROJECT_NAME.*proj
       - name: Upload Artifact
