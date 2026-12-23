@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
     public class ContinueResponse : RequestResponse
     {

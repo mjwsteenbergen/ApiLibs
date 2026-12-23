@@ -2,7 +2,7 @@
 using System.IO;
 using System.Linq;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
     public abstract class RequestContent
     {
@@ -55,23 +55,24 @@ namespace ApiLibs
         public string Filename { get; }
     }
 
-    public abstract class TextRequestContent : RequestContent
+    public class TextRequestContent : RequestContent
     {
-        public TextRequestContent(string content)
+        public TextRequestContent(string content, string contentType)
         {
             Content = content;
+            ContentType = contentType;
         }
+
+        public override string ContentType { get; }
 
         public string Content { get; }
     }
 
     public class HtmlContent : TextRequestContent
     {
-        public HtmlContent(string content) : base(content)
+        public HtmlContent(string content) : base(content, "text/html")
         {
         }
-
-        public override string ContentType => "text/html";
 
         public static HtmlContent BuildWebpage(string title, string body)
         {
@@ -86,10 +87,8 @@ namespace ApiLibs
 
     public class PlainTextContent : TextRequestContent
     {
-        public PlainTextContent(string content) : base(content)
+        public PlainTextContent(string content) : base(content, "text/plain")
         {
         }
-
-        public override string ContentType => "text/plain";
     }
 }

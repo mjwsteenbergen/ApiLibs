@@ -2,7 +2,7 @@ using System;
 using System.Net;
 using System.Threading.Tasks;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
     public class RequestResponse
     {
@@ -37,7 +37,18 @@ namespace ApiLibs
         public object Resp { get; }
         public Request Request { get; }
 
-        public virtual T Convert<T>() => Service.Convert<T>(Content);
+        /// <exception cref="ResponseDeserializationException">The body cannot be read as <typeparamref name="T"/>.</exception>
+        public virtual T Deserialize<T>()
+        {
+            try
+            {
+                return Service.Deserialize<T>(Content);
+            }
+            catch (Exception e)
+            {
+                throw new ResponseDeserializationException(typeof(T), this, e);
+            }
+        }
 
         public async Task<RequestResponse> Retry()
         {
@@ -54,5 +65,5 @@ namespace ApiLibs
 
 namespace System.Runtime.CompilerServices
 {
-    public class IsExternalInit { }
+    internal class IsExternalInit { }
 }

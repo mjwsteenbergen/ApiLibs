@@ -2,18 +2,27 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>10.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <!-- Using anything from Newtonsoft.Json is a build error, see BannedSymbols.txt. -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
     <PackageReleaseNotes>To see what is new, go to https://github.com/mjwsteenbergen/ApiLibs</PackageReleaseNotes>
     <PackageProjectUrl>https://github.com/mjwsteenbergen/ApiLibs</PackageProjectUrl>
     <RepositoryUrl>https://github.com/mjwsteenbergen/ApiLibs.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <Description>An easily extendable restclient library for csharp </Description>
     <Authors>Martijn Steenbergen</Authors>
-    <Version>2.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="RestSharp" Version="114.0.0" />
-    <PackageReference Include="HttpMultipartParser" Version="10.0.0" />
     <PackageReference Include="OneOf" Version="3.0.271" />
-    <PackageReference Include="Martijn.Extensions" Version="1.15.0" /> 
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\martijn.extensions\Martijn.Extensions.V2\Martijn.Extensions.V2.csproj" />
+    <AdditionalFiles Include="..\BannedSymbols.txt" />
   </ItemGroup>
 </Project>

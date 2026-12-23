@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
     public abstract class IOAuth
     {

@@ -1,24 +1,28 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using RestSharp;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
-    public abstract class ICallImplementation
+    /// <summary>A service that sends its requests with RestSharp. RestSharp only transports; it never serializes.</summary>
+    public abstract class RestSharpService : Service
     {
+        protected IRestClient Client { get; set; }
 
-        public abstract Task<RequestResponse> ExecuteRequest(Service service2, Request request);
-    }
+        protected RestSharpService(string hostUrl, ISerializer serializer = null) : this(new RestClient(hostUrl), serializer) { }
 
-    public class RestSharpImplementation : ICallImplementation
-    {
-        public RestClient Client { get; set; }
+        protected RestSharpService(RestClientOptions options, ISerializer serializer = null) : this(new RestClient(options), serializer) { }
 
-        public override async Task<RequestResponse> ExecuteRequest(Service service, Request aRequest)
+        protected RestSharpService(IRestClient client, ISerializer serializer = null) : base(serializer)
+        {
+            Client = client;
+        }
+
+        protected internal override async Task<RequestResponse> ExecuteRequest(Request aRequest)
         {
             RestRequest request = new(aRequest.EndPoint, Convert(aRequest.Method));
 
@@ -57,7 +61,7 @@ namespace ApiLibs
 
             if (aRequest.Content != null)
             {
-                AddBody(request, aRequest.Content);
+                AddBody(request, ToRequestContent(aRequest.Content));
             }
 
             Debug.Assert(Client != null, "Client != null");
@@ -67,7 +71,7 @@ namespace ApiLibs
             {
                 if (resp.ErrorException is TaskCanceledException)
                 {
-                    return new RequestResponse(HttpStatusCode.RequestTimeout, resp.StatusDescription, resp.ResponseUri?.ToString(), resp.ErrorMessage, resp.Content, resp, aRequest, service);
+                    return new RequestResponse(HttpStatusCode.RequestTimeout, resp.StatusDescription, resp.ResponseUri?.ToString(), resp.ErrorMessage, resp.Content, resp, aRequest, this);
                 }
 
                 var rex = resp.ErrorException switch
@@ -78,17 +82,20 @@ namespace ApiLibs
                 throw rex;
             }
 
-            return new RequestResponse(resp.StatusCode, resp.StatusDescription, resp.ResponseUri?.ToString(), resp.ErrorMessage, resp.Content, resp, aRequest, service);
+            return new RequestResponse(resp.StatusCode, resp.StatusDescription, resp.ResponseUri?.ToString(), resp.ErrorMessage, resp.Content, resp, aRequest, this);
         }
 
-        private static void AddBody(RestRequest request, object content)
+        private RequestContent ToRequestContent(object content) => content switch
+        {
+            RequestContent requestContent => requestContent,
+            string text => new PlainTextContent(text),
+            _ => new TextRequestContent(Serialize(content), Serializer.ContentType),
+        };
+
+        private static void AddBody(RestRequest request, RequestContent content)
         {
             switch (content)
             {
-                case string text:
-                    request.AddParameter("application/json", text, ParameterType.RequestBody);
-                    request.AddHeader("Content-Type", "application/json");
-                    break;
                 case TextRequestContent rcontent:
                     request.AddParameter(rcontent.ContentType, rcontent.Content, ParameterType.RequestBody);
                     request.AddHeader("Content-Type", rcontent.ContentType);
@@ -100,14 +107,7 @@ namespace ApiLibs
                     request.AddFile(sContent.Name, () => sContent.Stream, sContent.Filename, sContent.ContentType);
                     break;
                 default:
-                    JsonSerializerSettings settings = new()
-                    {
-                        NullValueHandling = NullValueHandling.Ignore
-                    };
-                    string jsonText = JsonConvert.SerializeObject(content, settings);
-                    request.AddHeader("Content-Type", "application/json");
-                    request.AddBody(jsonText, "application/json");
-                    break;
+                    throw new NotSupportedException($"Request content of type {content.GetType()} is not supported");
             }
         }
 

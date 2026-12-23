@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 
-namespace ApiLibs.General
+namespace ApiLibs.V4.General
 {
     public abstract class ObjectSearcher
     {

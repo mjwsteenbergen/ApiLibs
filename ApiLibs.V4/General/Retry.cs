@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
     public class Retry
     {

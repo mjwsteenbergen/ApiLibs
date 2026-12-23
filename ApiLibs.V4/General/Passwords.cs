@@ -1,10 +1,10 @@
 
-using Martijn.Extensions.Memory;
+using Martijn.Extensions.V2.Memory;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 // ReSharper disable InconsistentNaming
 
-namespace ApiLibs.General
+namespace ApiLibs.V4.General
 {
     public class Passwords
     {

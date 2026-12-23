@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
     public class BlandService : RestSharpService
     {
@@ -12,7 +12,7 @@ namespace ApiLibs
             RequestMiddleware.Add((req) =>
             {
                 Uri uri = new(req.EndPoint);
-                (Implementation as RestSharpImplementation).Client = new RestSharp.RestClient(new Uri(uri.OriginalString.Replace(uri.PathAndQuery, "")));
+                Client = new RestSharp.RestClient(new Uri(uri.OriginalString.Replace(uri.PathAndQuery, "")));
                 req.EndPoint = uri.PathAndQuery;
                 return Task.FromResult(req);
             });

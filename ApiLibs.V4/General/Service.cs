@@ -3,31 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
-using ApiLibs.General;
-using Newtonsoft.Json;
+using ApiLibs.V4.General;
 using OneOf;
-using RestSharp;
 
-namespace ApiLibs
+namespace ApiLibs.V4
 {
-    public abstract class RestSharpService : Service
-    {
-        // protected RestClient Client;
-
-        protected RestSharpService(string hostUrl) : base(new RestSharpImplementation())
-        {
-            (Implementation as RestSharpImplementation).Client = new RestClient(hostUrl);
-        }
-
-        protected RestSharpService(RestClientOptions options) : base(new RestSharpImplementation())
-        {
-            (Implementation as RestSharpImplementation).Client = new RestClient(options);
-        }
-    }
-
     public abstract class Service
     {
-        protected internal ICallImplementation Implementation { get; }
+        protected internal ISerializer Serializer { get; }
         private int? maxRetries;
 
         public virtual int? MaxRetries { get => maxRetries ?? 3; set => maxRetries = value; }
@@ -35,9 +18,10 @@ namespace ApiLibs
         protected readonly List<Func<Request, Task<Request>>> RequestMiddleware = new();
         protected readonly List<Func<RequestResponse, Task<RequestResponse>>> RequestResponseMiddleware = new();
 
-        public Service(ICallImplementation implementation)
+        /// <param name="serializer">Reads and writes all bodies of this service. By default, a <see cref="SystemJsonSerializer"/>.</param>
+        public Service(ISerializer serializer = null)
         {
-            Implementation = implementation;
+            Serializer = serializer ?? new SystemJsonSerializer();
 
             RequestMiddleware.Add((req) =>
             {
@@ -75,14 +59,19 @@ namespace ApiLibs
             standardParameters.RemoveAll(p => p.Name == name);
         }
 
-        internal R Convert<R>(string text)
+        /// <summary>Sends one request. Called by <see cref="HandleRequest"/>, after the request middleware.</summary>
+        protected internal abstract Task<RequestResponse> ExecuteRequest(Request request);
+
+        protected internal string Serialize(object value) => Serializer.Serialize(value);
+
+        /// <summary>Reads a response body. A string is returned as it is, without the serializer.</summary>
+        protected internal T Deserialize<T>(string text)
         {
-            if (typeof(R) == typeof(string))
+            if (typeof(T) == typeof(string))
             {
-                return (R)(object)text;
+                return (T)(object)text;
             }
-            R returnObj;
-            returnObj = JsonConvert.DeserializeObject<R>(text);
+            T returnObj = Serializer.Deserialize<T>(text);
             if (returnObj is ObjectSearcher objectSearcher)
             {
                 //Enable better OOP
@@ -104,7 +93,7 @@ namespace ApiLibs
                 request = await func(request);
             }
 
-            var resp = await Implementation.ExecuteRequest(this, request);
+            var resp = await ExecuteRequest(request);
 
             requestResponseMiddleware ??= new List<Func<RequestResponse, Task<RequestResponse>>>();
             foreach (var func in RequestResponseMiddleware.Concat(requestResponseMiddleware))
@@ -206,7 +195,7 @@ namespace ApiLibs
     {
         public Request(string endPoint) : base(endPoint)
         {
-            ParseHandler = (resp) => resp.Convert<T>();
+            ParseHandler = (resp) => resp.Deserialize<T>();
         }
 
         public Func<RequestResponse, T> ParseHandler { get; set; }

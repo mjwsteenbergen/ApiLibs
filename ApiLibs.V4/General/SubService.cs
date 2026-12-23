@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace ApiLibs.General
+namespace ApiLibs.V4.General
 {
     public abstract class SubService<T> : Service where T : Service
     {
@@ -13,7 +13,7 @@ namespace ApiLibs.General
 
         public override int? MaxRetries { get => maxRetries ?? base.MaxRetries; set => maxRetries = value; }
 
-        protected SubService(T service) : base(service.Implementation)
+        protected SubService(T service) : base(service.Serializer)
         {
             Service = service;
         }
@@ -30,6 +30,8 @@ namespace ApiLibs.General
             }
         }
 
+
+        protected internal override Task<RequestResponse> ExecuteRequest(Request request) => Service.ExecuteRequest(request);
 
         protected internal override Task<RequestResponse> HandleRequest(Request request, IEnumerable<Func<Request, Task<Request>>> requestMiddleware = null, IEnumerable<Func<RequestResponse, Task<RequestResponse>>> requestResponseMiddleware = null)
         {
