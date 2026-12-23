@@ -1,0 +1,4 @@
+[submodule "martijn.extensions"]
+	path = martijn.extensions
+	url = https://github.com/mjwsteenbergen/martijn.extensions
+	branch = system-text-json
